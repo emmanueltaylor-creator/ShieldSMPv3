@@ -1,0 +1,155 @@
+############################################################
+# UltimateShields_Final.sk
+# All-in-one Shields + Dragon Sword Skript (vanilla Skript + SkBee)
+# - Compatible with Minecraft 1.21+
+# - Put in plugins/Skript/scripts/
+# - Reload with: /sk reload UltimateShields_Final
+############################################################
+
+options:
+  shieldchanger.spawn-chance: 20%
+  shieldchanger.cooldown: 15 seconds
+  cooldown.fire: 60 seconds
+  cooldown.push: 45 seconds
+  cooldown.lightning: 75 seconds
+  cooldown.heart: 90 seconds
+  cooldown.slowing: 60 seconds
+  cooldown.explosive: 90 seconds
+  cooldown.slowfall: 45 seconds
+  cooldown.void: 60 seconds
+  cooldown.wither: 75 seconds
+  cooldown.shieldwall: 105 seconds
+  cooldown.tornado: 75 seconds
+  cooldown.wealth: 150 seconds
+  cooldown.gale: 30 seconds
+  cooldown.dragonsword: 45 seconds
+
+# ---------------------------
+# Shield list (removed Poison Shield)
+# ---------------------------
+set {_shields::*} to Fire Shield
+add Push Shield to {_shields::*}
+add Lightning Shield to {_shields::*}
+add Heart Shield to {_shields::*}
+add Slowing Shield to {_shields::*}
+add Explosion Shield to {_shields::*}
+add SlowFall Shield to {_shields::*}
+add Void Shield to {_shields::*}
+add Wither Shield to {_shields::*}
+add Shield Wall to {_shields::*}
+add Tornado Shield to {_shields::*}
+add Wealth Shield to {_shields::*}
+add Gale Shield to {_shields::*}
+
+# ---------------------------
+# Utilities / helper functions
+# ---------------------------
+function giveShield(p: player, display: text):
+    loop all items in p's inventory:
+        if loop-item is shield:
+            if name of loop-item is in {_shields::*}:
+                remove loop-item
+    give p shield named display
+    set {_slot} to first slot of p's inventory that contains shield named display
+    if {_slot} is set:
+        set unbreakable of p's inventory slot {_slot} to true
+    set {ogshield.%uuid of p%} to display
+
+function tryUseAbility(p: player, ability: text, cd: timespan) :: boolean:
+    if {shieldCooldown::%uuid of p%::%ability%} is set:
+        if {shieldCooldown::%uuid of p%::%ability%} > now:
+            set {_remaining} to difference between {shieldCooldown::%uuid of p%::%ability%} and now
+            send "&cYou must wait &e%rounded {_remaining}%s &cbefore using &6%{ability}%&c again!" to p
+            return false
+    set {shieldCooldown::%uuid of p%::%ability%} to now + cd
+    return true
+
+function randomShieldName() :: text:
+    return random element out of {_shields::*}
+
+# ---------------------------
+# Give OG shield on first join
+# ---------------------------
+on first join:
+    if {ogshield.%uuid of player%} is not set:
+        set {_rand} to randomShieldName()
+        giveShield(player, {_rand})
+        send "&aYou received your permanent shield: %{ogshield.%uuid of player%}%!" to player
+
+# On join: restore OG shield and remove extras
+on join:
+    if {ogshield.%uuid of player%} is set:
+        loop all items in player's inventory:
+            if loop-item is shield:
+                if name of loop-item is in {_shields::*}:
+                    if name of loop-item != {ogshield.%uuid of player%}:
+                        remove loop-item
+        if player does not have shield named {ogshield.%uuid of player%}:
+            giveShield(player, {ogshield.%uuid of player%})
+            send "&aYour OG shield has been restored." to player
+
+# Prevent picking up shields that aren't your OG
+on pickup of shield:
+    if name of event-item is in {_shields::*}:
+        if {ogshield.%uuid of player%} is set:
+            if name of event-item != {ogshield.%uuid of player%}:
+                cancel event
+                send "&cYou already have your OG shield: %{ogshield.%uuid of player%}%!" to player
+
+# Periodic safety: remove extra shields
+every 10 seconds:
+    loop all players:
+        if {ogshield.%uuid of loop-player%} is set:
+            loop all items in loop-player's inventory:
+                if loop-item is shield:
+                    if name of loop-item is in {_shields::*}:
+                        if name of loop-item != {ogshield.%uuid of loop-player%}:
+                            remove loop-item
+
+# Prevent shields from dropping on death; restore on respawn
+on death:
+    loop all drops:
+        if loop-item is shield:
+            if name of loop-item is in {_shields::*}:
+                remove loop-item
+
+on respawn:
+    if {ogshield.%uuid of player%} is set:
+        giveShield(player, {ogshield.%uuid of player%})
+
+# ---------------------------
+# Colored Foot Particle Effects
+# ---------------------------
+every 0.5 seconds:
+    loop all players:
+        set {_held} to loop-player's tool
+        if {_held} is air:
+            set {_held} to loop-player's off hand item
+        if {_held} is shield:
+            set {_name} to name of {_held}
+            if {_name} = Fire Shield:
+                spawn 3 redstone dust particles with color red at loop-player offset 0,0.1,0
+            else if {_name} = Push Shield:
+                spawn 3 redstone dust particles with color white at loop-player offset 0,0.1,0
+            else if {_name} = Lightning Shield:
+                spawn 3 redstone dust particles with color yellow at loop-player offset 0,0.1,0
+            else if {_name} = Heart Shield:
+                spawn 3 redstone dust particles with color pink at loop-player offset 0,0.1,0
+            else if {_name} = Slowing Shield:
+                spawn 3 redstone dust particles with color purple at loop-player offset 0,0.1,0
+            else if {_name} = Explosion Shield:
+                spawn 3 redstone dust particles with color gray at loop-player offset 0,0.1,0
+            else if {_name} = SlowFall Shield:
+                spawn 3 redstone dust particles with color blue at loop-player offset 0,0.1,0
+            else if {_name} = Void Shield:
+                spawn 3 redstone dust particles with color black at loop-player offset 0,0.1,0
+            else if {_name} = Wither Shield:
+                spawn 3 redstone dust particles with color dark_gray at loop-player offset 0,0.1,0
+            else if {_name} = Shield Wall:
+                spawn 3 redstone dust particles with color gold at loop-player offset 0,0.1,0
+            else if {_name} = Tornado Shield:
+                spawn 3 redstone dust particles with color cyan at loop-player offset 0,0.1,0
+            else if {_name} = Wealth Shield:
+                spawn 3 redstone dust particles with color green at loop-player offset 0,0.1,0
+            else if {_name} = Gale Shield:
+                spawn 3 redstone dust particles with color light_blue at loop-player offset 0,0.1,0

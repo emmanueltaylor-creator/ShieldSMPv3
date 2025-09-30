@@ -1,0 +1,41 @@
+# Mace Scythe Skript
+# Version: 1.1
+# Author: Etaylor114
+
+# Command to give the Mace Scythe
+command /giveScythe:
+    description: Gives the player the custom Mace Scythe
+    trigger:
+        set {_item} to new item of type mace
+        set display name of {_item} to "&5Mace Scythe"
+        set attribute "generic.attack_damage" of {_item} to 8
+        set attribute "generic.attack_speed" of {_item} to 1.6
+        give {_item} to player
+        send "&aYou have received the Mace Scythe!" to player
+
+# Smash attack mechanic
+on damage of entity:
+    attacker is a player
+    tool of attacker is mace
+    fall distance of attacker > 1.5
+    # Calculate bonus damage based on fall distance
+    set {_fall} to fall distance of attacker
+    set {_bonus} to 0
+    
+    if {_fall} > 1.5:
+        loop {_fall}:
+            if loop-value <= 3:
+                add 4 to {_bonus}
+            else if loop-value <= 8:
+                add 2 to {_bonus}
+            else:
+                add 1 to {_bonus}
+                
+        # Apply bonus damage
+        increase damage by {_bonus}
+        
+        # Optional: apply knockback
+        push victim away from attacker at speed 1.2
+
+        # Optional: particles
+        spawn 10 redstone particles at victim's location with offset 0.5, 0.5, 0.5 and speed 0.1
